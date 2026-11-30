@@ -8,4 +8,4 @@ Scope fixed on 2026-11-23 before initial publication.
 
 After completion, keep the repository public and maintain reproducible bugs/feedback. Neural networks, LLM fine-tuning, automatic hyperparameter search, categorical encoding, imputation, confidence intervals, causal explanations, CSV conversion and alternative numerical solvers are outside this bounded scope. Do not add new requirements indefinitely.
 
-The published 0.1.0 train/predict workflow remains independently useful and has no saved-model `evaluate` command or RMSE gate. Those features are present in source 0.2.0, pending a verified closing release. See [research](docs/RESEARCH.md) and [design](docs/DESIGN.md).
+The 0.1.0 train/predict workflow has no saved-model `evaluate` command or RMSE gate. Those features are present in version 0.2.0. See [research](docs/RESEARCH.md) and [design](docs/DESIGN.md).

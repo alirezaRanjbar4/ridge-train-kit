@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/alirezaRanjbar4/ridge-train-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/alirezaRanjbar4/ridge-train-kit/actions/workflows/ci.yml)
 
-**Train a small numeric regression baseline in C# and keep the fitted model as inspectable JSON.** CPU ridge fitting, training-only feature scaling, independent validation metrics and batch prediction, using only the .NET 10 BCL at runtime.
+**Train a small numeric regression baseline in C# and keep the fitted model as inspectable JSON.** CPU ridge fitting, training-only feature scaling, separate validation metrics and batch prediction, using only the .NET 10 BCL at runtime.
 
 This is useful when a simple dense linear baseline and a portable named-feature contract are enough. The JSON stores feature order, fitted means/scales and coefficients; a [standalone C# scorer](examples/StandaloneScorer/Program.cs) reads it without a reference to this tool or an ML package. Existing [ML/numerical tools](docs/RESEARCH.md) cover broader algorithms and precision needs.
 
-Source 0.2.0 adds read-only saved-model holdout evaluation and an optional maximum-RMSE gate. The published v0.1.0 package does not have `evaluate`; build source until the closing release is published.
+Version 0.2.0 adds read-only saved-model holdout evaluation and an optional maximum-RMSE gate. The v0.1.0 package does not have `evaluate`.
 
 It trains a traditional numeric model, not a neural network or LLM. It does not encode categories, impute missing values, tune hyperparameters or establish production accuracy. Normal-equation Cholesky fitting has precision limits; use a suitable established solver/framework when those limits matter.
 
@@ -26,7 +26,7 @@ Choose fresh artifact paths for another run. The synthetic training set has eigh
 
 ## Evaluate a saved model
 
-In source 0.2.0, `evaluate --model model.json --data holdout.jsonl [--max-rmse 1.5]` scores labeled rows using only stored transforms and coefficients. It writes a JSON report to stdout containing actual model/input byte SHA-256, row count, MAE, RMSE and nullable R². With no gate, `maximumRmse` and `passed` are null and exit is 0. With a finite nonnegative threshold, exit is 1 only when RMSE is **strictly greater**; equality passes. Invalid arguments/data/model/numerics/files exit 2 with stderr and no JSON. No model/data/output files are created or changed by evaluation; shell redirection is the caller's responsibility.
+In version 0.2.0, `evaluate --model model.json --data holdout.jsonl [--max-rmse 1.5]` scores labeled rows using only stored transforms and coefficients. It writes a JSON report to stdout containing actual model/input byte SHA-256, row count, MAE, RMSE and nullable R². With no gate, `maximumRmse` and `passed` are null and exit is 0. With a finite nonnegative threshold, exit is 1 only when RMSE is **strictly greater**; equality passes. Invalid arguments/data/model/numerics/files exit 2 with stderr and no JSON. No model/data/output files are created or changed by evaluation; shell redirection is the caller's responsibility.
 
 Provide a genuinely independent holdout. The model records a training byte hash, not an inventory of training IDs or entities; evaluation cannot detect all overlap or prove temporal/entity independence. R² is null for constant targets and can be negative. The synthetic [holdout example](examples/README.md) illustrates the contract, not generalization quality. See [holdout design](docs/HOLDOUT.md).
 
@@ -76,11 +76,11 @@ All artifact files must be distinct fresh paths. Existing files/directories and 
 
 ## Install a release
 
-Packages are [GitHub Release assets](https://github.com/alirezaRanjbar4/ridge-train-kit/releases), **not published on NuGet.org**. From a checkout, download v0.1.0 nupkg/checksum into `artifacts/`, compare SHA-256 and install:
+Packages are [GitHub Release assets](https://github.com/alirezaRanjbar4/ridge-train-kit/releases), **not published on NuGet.org**. Once v0.2.0 assets are available, from a checkout download the nupkg/checksum into `artifacts/`, compare SHA-256 and install:
 
 ```sh
-gh release download v0.1.0 --repo alirezaRanjbar4/ridge-train-kit --dir artifacts
-dotnet tool install RidgeTrainKit.Tool --version 0.1.0 --tool-path artifacts/tool --configfile nuget.local.config --no-cache
+gh release download v0.2.0 --repo alirezaRanjbar4/ridge-train-kit --dir artifacts
+dotnet tool install RidgeTrainKit.Tool --version 0.2.0 --tool-path artifacts/tool --configfile nuget.local.config --no-cache
 ./artifacts/tool/ridge-train --version
 ```
 
@@ -93,4 +93,4 @@ Datasets: 32 MiB, 50,000 rows, one Mi UTF-16 code units per line, 32 features. M
 - [Design](docs/DESIGN.md), [troubleshooting](docs/TROUBLESHOOTING.md), [research](docs/RESEARCH.md)
 - [Contributing](CONTRIBUTING.md), [bounded roadmap](ROADMAP.md), [changelog](CHANGELOG.md), [MIT license](LICENSE)
 
-CI tests hand-derived solutions, validation isolation, schema/metric/provenance/error behavior, formats, packs, installs and exercises the independent scorer on Windows/Linux/macOS. Saved-model holdout evaluation/gates are fixed future work, not advertised as available.
+CI tests hand-derived solutions, validation isolation, schema/metric/provenance/error behavior, formats, packs, installs and exercises the independent scorer on Windows/Linux/macOS.

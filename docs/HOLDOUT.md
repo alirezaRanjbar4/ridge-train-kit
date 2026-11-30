@@ -1,6 +1,6 @@
 # Saved-model holdout evaluation
 
-This command is implemented in source 0.2.0; the published 0.1.0 package has no `evaluate`. After producing a model using the [quick start](../README.md):
+This command is available in version 0.2.0; the v0.1.0 package has no `evaluate`. After producing a model using the [quick start](../README.md):
 
 ```sh
 dotnet run --project src/Cli -- evaluate --model artifacts/model.json --data examples/holdout.jsonl
