@@ -30,6 +30,40 @@ public sealed class RegressionTests : IDisposable
         Run(new[] { "train", "--train", train, "--validation", validation, "--model", model, "--report", report }.Concat(extra).ToArray());
 
     [Fact]
+    public void TinyFeatureUnitsGiveTheSameStandardizedFit()
+    {
+        var ordinary = Regression.Fit(DataReader.Read(Training(), true));
+        var tiny = Data([Row("a", -1e-200, -1), Row("b", 0, 1), Row("c", 1e-200, 3)]);
+        var scaled = Regression.Fit(DataReader.Read(tiny, true));
+        Assert.Equal(ordinary.Scales[0], scaled.Scales[0] / 1e-200, 12);
+        Assert.Equal(ordinary.Coefficients[0], scaled.Coefficients[0], 12);
+        Assert.Equal(Regression.Predict(ordinary, [2]), Regression.Predict(scaled, [2e-200]), 12);
+    }
+
+    [Fact]
+    public void TinyNonzeroResidualFailsZeroRmseGate()
+    {
+        var model = Regression.Fit(DataReader.Read(Training(), true)) with { Coefficients = [0], TargetMean = 0 };
+        var data = Data([Row("left", 0, -1e-200), Row("right", 0, 1e-200)]);
+        var result = Run(["evaluate", "--model", ModelFile(model), "--data", data, "--max-rmse", "0"]);
+        Assert.Equal(1, result.Code);
+        using var json = JsonDocument.Parse(result.Output);
+        var metrics = json.RootElement.GetProperty("metrics");
+        Assert.Equal(1, metrics.GetProperty("rmse").GetDouble() / 1e-200, 12);
+        Assert.Equal(0, metrics.GetProperty("rSquared").GetDouble(), 12);
+        Assert.False(json.RootElement.GetProperty("passed").GetBoolean());
+    }
+
+    [Fact]
+    public void LargeFiniteResidualsKeepARepresentableRmse()
+    {
+        var data = DataReader.Read(Data([Row("a", 0, 0), Row("b", 0, 0)]), true);
+        var result = Regression.Score(data, _ => 1e200);
+        Assert.Equal(1e200, result.Rmse);
+        Assert.Null(result.RSquared);
+    }
+
+    [Fact]
     public void OneFeatureFitMatchesHandDerivedRidgeSolution()
     {
         // x=(-1,0,1), y=(-1,1,3), population scale sqrt(2/3).

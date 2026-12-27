@@ -46,6 +46,40 @@ public static class Models
 
 public static class Regression
 {
+    // Store sum(weight * x²) as scale² * sum so squaring a small feature or
+    // residual cannot erase it before we take the final square root.
+    private struct ScaledSquares
+    {
+        private double scale;
+        private double sum;
+
+        public void Add(double value, double weight = 1)
+        {
+            var magnitude = Math.Abs(value);
+            if (weight == 0 || magnitude == 0) return;
+            if (magnitude > scale)
+            {
+                var ratio = scale / magnitude;
+                sum = weight + sum * ratio * ratio;
+                scale = magnitude;
+            }
+            else
+            {
+                var ratio = magnitude / scale;
+                sum += weight * ratio * ratio;
+            }
+        }
+
+        public readonly double RootMeanSquare(int count) => scale * Math.Sqrt(sum / count);
+
+        public readonly double? RSquared(ScaledSquares total)
+        {
+            if (total.scale == 0) return null;
+            var ratio = scale / total.scale;
+            return 1 - (sum / total.sum) * ratio * ratio;
+        }
+    }
+
     public static void CheckLambda(double value)
     {
         if (!double.IsFinite(value) || value is < 0.001 or > 1e9) throw new InputException("Lambda must be finite and between 0.001 and 1000000000.");
@@ -55,7 +89,7 @@ public static class Regression
         CheckLambda(lambda);
         if (training.Rows.Length < 2 || training.Rows.Any(row => row.Target is null)) throw new InputException("Training needs at least two labeled rows.");
         var size = training.FeatureNames.Length;
-        var means = new double[size]; var squares = new double[size]; var targetMean = 0.0; var count = 0;
+        var means = new double[size]; var squares = new ScaledSquares[size]; var targetMean = 0.0; var count = 0;
         foreach (var row in training.Rows)
         {
             count++;
@@ -63,12 +97,12 @@ public static class Regression
             {
                 var delta = row.Features[j] - means[j];
                 means[j] += delta / count;
-                squares[j] += delta * (row.Features[j] - means[j]);
+                squares[j].Add(delta, (count - 1.0) / count);
             }
             targetMean += (row.Target!.Value - targetMean) / count;
         }
-        var scales = squares.Select(value => value > 0 ? Math.Sqrt(value / count) : 1).ToArray();
-        // If variance underflows to zero, retain a finite unit scale.
+        var scales = squares.Select(value => value.RootMeanSquare(count)).ToArray();
+        // Use unit scale only when the standard deviation itself is zero or unrepresentable.
         for (var j = 0; j < size; j++) if (scales[j] == 0) scales[j] = 1;
         var matrix = new double[size, size]; var right = new double[size];
         foreach (var row in training.Rows)
@@ -116,15 +150,25 @@ public static class Regression
     public static Metrics Score(Dataset data, Func<DataRow, double> predict)
     {
         if (data.Rows.Length == 0 || data.Rows.Any(row => row.Target is null)) throw new InputException("Metrics require nonempty labeled data.");
-        var mean = 0.0; var variance = 0.0; var absolute = 0.0; var squared = 0.0; var count = 0;
+        var mean = 0.0;
+        var mae = 0.0;
+        var count = 0;
+        var targetVariation = new ScaledSquares();
+        var residuals = new ScaledSquares();
         foreach (var row in data.Rows)
         {
-            var target = row.Target!.Value; var prediction = predict(row); var error = target - prediction;
-            absolute += Math.Abs(error); squared += error * error;
-            count++; var delta = target - mean; mean += delta / count; variance += delta * (target - mean);
+            var target = row.Target!.Value;
+            var error = target - predict(row);
+            if (!double.IsFinite(error)) throw new InputException("Metrics are not finite; review numeric scale.");
+            count++;
+            mae += (Math.Abs(error) - mae) / count;
+            residuals.Add(error);
+            var delta = target - mean;
+            mean += delta / count;
+            targetVariation.Add(delta, (count - 1.0) / count);
         }
-        var mae = absolute / count; var rmse = Math.Sqrt(squared / count);
-        double? r2 = variance > 0 ? 1 - squared / variance : null;
+        var rmse = residuals.RootMeanSquare(count);
+        var r2 = residuals.RSquared(targetVariation);
         if (!double.IsFinite(mae) || !double.IsFinite(rmse) || (r2.HasValue && !double.IsFinite(r2.Value))) throw new InputException("Metrics are not finite; review numeric scale.");
         return new(mae, rmse, r2);
     }

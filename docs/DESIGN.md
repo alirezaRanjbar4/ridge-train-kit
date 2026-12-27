@@ -10,7 +10,7 @@ Training/validation must be nonempty with at least two training rows and disjoin
 
 ## Fit: `standardized-ridge-v1`
 
-Compute training feature means and population variances with Welford updates, and training target mean. Scale is `sqrt(M2/n)`; zero/nonpositive or underflowed variance uses scale 1. `constantFeatures` in the report lists exactly constant training columns. There is no learned categorical encoding, imputation or validation-dependent feature selection.
+Compute training feature means and population variances with Welford updates, and training target mean. Scale is `sqrt(M2/n)`. Welford increments use the weight `(n-1)/n` on squared deviations from the previous mean. We accumulate the squares relative to the largest deviation and restore that factor after taking the square root. A zero or unrepresentably small standard deviation uses scale 1. `constantFeatures` in the report lists exactly constant training columns. There is no learned categorical encoding, imputation or validation-dependent feature selection.
 
 Form the dense lower triangle of `A = ZᵀZ + lambda I` and `b = Zᵀ(y - targetMean)`. Solve `A w = b` using Cholesky factorization followed by forward/back substitution. No explicit matrix inverse is formed. The intercept is the unpenalized target mean. The penalty applies to standardized weights and uses a sum-of-squared-errors objective; changing row count changes its relative strength.
 
@@ -20,7 +20,7 @@ After fitting, transform/score training and separate validation data with that m
 
 ## Metrics
 
-MAE is mean absolute error; RMSE is the square root of mean squared error. R² is `1 - sum((target-prediction)^2) / sum((target-meanTargetOfScoredData)^2)`. R² may be negative. If scored target variation is zero, emit JSON `null` rather than force a finite replacement. Metrics use double precision and reject nonfinite results. Neither synthetic metric values nor a successful fit establishes generalization, calibrated uncertainty or causal feature importance.
+MAE is mean absolute error; RMSE is the square root of mean squared error. R² is `1 - sum((target-prediction)^2) / sum((target-meanTargetOfScoredData)^2)`. R² may be negative. If scored target variation is zero, emit JSON `null` rather than force a finite replacement. RMSE and target variation use the same scaled accumulation. For example, residuals of ±`1e-200` yield an RMSE of `1e-200` and fail a zero limit. R² uses the ratio of scaled sums. Metrics use double precision and reject nonfinite results. Neither synthetic metric values nor a successful fit establishes generalization, calibrated uncertainty or causal feature importance.
 
 ## Portable model and scoring
 
