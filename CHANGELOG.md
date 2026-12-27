@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Preserve representable feature scales and residuals when their squares would underflow or overflow. Keep the saved model schema and the existing zero-variation R² policy.
+
 ## 0.2.0
 
 - Evaluate a saved schema-1 model on labeled numeric JSONL without refitting or writing files. Report model/input byte hashes, MAE/RMSE and nullable/negative R².

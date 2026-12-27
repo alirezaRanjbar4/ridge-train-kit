@@ -48,7 +48,7 @@ Names and IDs use exact ordinal text, including case and Unicode form. Extra top
 
 ## What is fitted
 
-From training rows only, learn feature means and population standard deviations (`ddof=0`), and the target mean. Constant/underflowed-variance features use unit scale. Fit standardized coefficients to:
+From training rows only, learn feature means and population standard deviations (`ddof=0`), and the target mean. Constant features and standard deviations too small to represent use unit scale. The source implementation scales squared terms before accumulation so very small representable errors still count toward the RMSE gate. Fit standardized coefficients to:
 
 ```text
 sum_i (y_i - targetMean - z_i · coefficients)^2 + lambda * sum_j coefficients_j^2
